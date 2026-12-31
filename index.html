@@ -41,7 +41,7 @@
         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
         <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
       </span>
-      <p id="statusBanner">Laatste update van <span class="font-semibold text-amber-400">20:18</span>, Jelle is nu biertjes aan het drinken. Volgende update volgt.</p>
+      <p id="statusBanner">Laatste update van <span class="font-semibold text-amber-400">20:55</span>, Jelle is nu biertjes aan het drinken. Volgende update volgt.</p>
     </div>
 
     <!-- Hero Counter: Straal taopie? -->
@@ -162,12 +162,12 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'biertjes_2026_v11';
+    const STORAGE_KEY = 'biertjes_2026_v12';
     const GOAL = 36;
     const START_TIME = '13:00';
-    const DEFAULT_LAST_UPDATE = '20:18';
+    const DEFAULT_LAST_UPDATE = '20:55';
 
-    // Exacte data t/m #7 (15:44), #8/#9 geschat, #10 (16:42), #11/#12 geschat, #13 (17:50), #14-#19 geschat, #20 (19:03), #21 geschat, #22 (19:34), #23 geschat, #24 (19:57), #25 geschat, #26 (20:14), #27 geschat, #28 (20:18)
+    // Exacte data t/m #7 (15:44), #8/#9 geschat, #10 (16:42), #11/#12 geschat, #13 (17:50), #14-#19 geschat, #20 (19:03), #21 geschat, #22 (19:34), #23 geschat, #24 (19:57), #25 geschat, #26 (20:14), #27 geschat, #28 (20:55)
     const DEFAULT_ENTRIES = [
       { id: 1, time: '13:14' },
       { id: 2, time: '13:36' },
@@ -195,8 +195,8 @@
       { id: 24, time: '19:57' },
       { id: 25, time: '20:06' },
       { id: 26, time: '20:14' },
-      { id: 27, time: '20:16' },
-      { id: 28, time: '20:18' }
+      { id: 27, time: '20:35' },
+      { id: 28, time: '20:55' }
     ];
 
     function timeToMinutes(t) {
@@ -427,7 +427,7 @@
     });
 
     document.getElementById('resetBtn').addEventListener('click', () => {
-      if (confirm('Weet je zeker dat je wilt resetten naar de stand t/m #28 (20:18)?')) {
+      if (confirm('Weet je zeker dat je wilt resetten naar de stand t/m #28 (20:55)?')) {
         entries = [...DEFAULT_ENTRIES];
         saveEntries(entries);
         render();
