@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oudejaarsdag 2026 — 36 Biertjes Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      background-color: #0b0f19;
+      color: #f3f4f6;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .glass {
+      background: rgba(17, 24, 39, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+    }
+    .beer-cell {
+      transition: all 0.2s ease;
+    }
+    .beer-cell.done {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #0b0f19;
+      border-color: #fbbf24;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.25);
+    }
+    .beer-cell.todo {
+      background: rgba(31, 41, 55, 0.6);
+      color: #9ca3af;
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+  <div class="max-w-5xl mx-auto space-y-6">
+    <!-- Status Banner -->
+    <div class="rounded-2xl bg-amber-500/10 border border-amber-500/30 px-4 py-3 flex items-center gap-3 text-sm text-amber-200">
+      <span class="relative flex h-2.5 w-2.5 shrink-0">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+      </span>
+      <p id="statusBanner">Laatste update van <span class="font-semibold text-amber-400">16:42</span>, Jelle is nu biertjes aan het drinken. Volgende update volgt.</p>
+    </div>
+
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-white">
+          🍺 Oudejaarsdag 2026 — 36 Biertjes Tracker
+        </h1>
+        <p class="text-sm text-gray-400 mt-1">
+          Starttijd: <span class="text-amber-400 font-medium">13:00</span> · Doel: <span class="text-amber-400 font-medium">36 stuks vóór 00:00</span>
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="addBtn" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 font-semibold text-sm transition cursor-pointer">
+          +1 Biertje
+        </button>
+        <button id="undoBtn" class="px-4 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 font-medium text-sm border border-gray-700 transition cursor-pointer">
+          -1 Ongedaan
+        </button>
+        <button id="exportBtn" class="px-3 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 font-medium text-sm border border-gray-700 transition cursor-pointer">
+          Export JSON
+        </button>
+        <label class="px-3 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 font-medium text-sm border border-gray-700 transition cursor-pointer">
+          Import JSON
+          <input id="importInput" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="resetBtn" class="px-3 py-2 rounded-xl bg-red-950/60 hover:bg-red-900/70 text-red-300 font-medium text-sm border border-red-800/60 transition cursor-pointer">
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="glass rounded-2xl p-4">
+        <p class="text-xs uppercase tracking-wider text-gray-400">Binnen</p>
+        <p class="text-3xl font-bold text-amber-400 mt-1"><span id="kpiDone">0</span> <span class="text-base font-normal text-gray-400">/ 36</span></p>
+        <p class="text-xs text-gray-400 mt-1" id="kpiPct">0% voltooid</p>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <p class="text-xs uppercase tracking-wider text-gray-400">Nog te gaan</p>
+        <p class="text-3xl font-bold text-white mt-1" id="kpiLeft">36</p>
+        <p class="text-xs text-gray-400 mt-1" id="kpiNeededRate">Benodigd tempo: -</p>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <p class="text-xs uppercase tracking-wider text-gray-400">Gem. Tempo</p>
+        <p class="text-3xl font-bold text-emerald-400 mt-1" id="kpiAvgMin">-</p>
+        <p class="text-xs text-gray-400 mt-1" id="kpiPerHour">- per uur</p>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <p class="text-xs uppercase tracking-wider text-gray-400">Verwachte Finish</p>
+        <p class="text-3xl font-bold text-sky-400 mt-1" id="kpiEta">-</p>
+        <p class="text-xs text-gray-400 mt-1">Op basis van huidig tempo</p>
+      </div>
+    </section>
+
+    <!-- Charts -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="glass rounded-2xl p-5 flex flex-col items-center justify-center">
+        <h2 class="text-sm font-semibold text-gray-300 mb-3 self-start">Voortgang</h2>
+        <div class="w-48 h-48 relative">
+          <canvas id="donutChart"></canvas>
+          <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <span id="donutLabel" class="text-2xl font-bold text-white">0%</span>
+            <span class="text-xs text-gray-400">van de 36</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-5 lg:col-span-2">
+        <h2 class="text-sm font-semibold text-gray-300 mb-3">Tempo & Doellijn richting 00:00</h2>
+        <div class="h-56">
+          <canvas id="lineChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3x12 Grid (zoals op het briefje) -->
+    <section class="glass rounded-2xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-semibold text-gray-300">Afstreepkaart (3 × 12)</h2>
+        <span class="text-xs text-gray-400">Tijden bij #8 en #9 zijn geschat tussen #7 (15:44) en #10 (16:42)</span>
+      </div>
+      <div id="beerGrid" class="grid grid-cols-3 gap-3">
+        <!-- Gevuld via JS in 3 kolommen van 12 -->
+      </div>
+    </section>
+
+    <!-- Logboek -->
+    <section class="glass rounded-2xl p-5">
+      <h2 class="text-sm font-semibold text-gray-300 mb-3">Logboek</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-xs uppercase text-gray-400 border-b border-gray-800">
+            <tr>
+              <th class="py-2 pr-4">#</th>
+              <th class="py-2 pr-4">Tijdstip</th>
+              <th class="py-2 pr-4">Interval</th>
+              <th class="py-2">Cumulatief</th>
+            </tr>
+          </thead>
+          <tbody id="logTable" class="divide-y divide-gray-800/60"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'biertjes_2026_v4';
+    const GOAL = 36;
+    const START_TIME = '13:00';
+    const DEFAULT_LAST_UPDATE = '16:42';
+
+    // Exacte data t/m #7 (15:44), #8 & #9 gelijkmatig verdeeld, #10 (16:42)
+    const DEFAULT_ENTRIES = [
+      { id: 1, time: '13:14' },
+      { id: 2, time: '13:36' },
+      { id: 3, time: '13:57' },
+      { id: 4, time: '14:23' },
+      { id: 5, time: '14:48' },
+      { id: 6, time: '15:05' },
+      { id: 7, time: '15:44' },
+      { id: 8, time: '16:03' },
+      { id: 9, time: '16:23' },
+      { id: 10, time: '16:42' }
+    ];
+
+    function timeToMinutes(t) {
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(totalMin) {
+      const wrapped = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+      const h = String(Math.floor(wrapped / 60)).padStart(2, '0');
+      const m = String(wrapped % 60).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+
+    function loadEntries() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [...DEFAULT_ENTRIES];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [...DEFAULT_ENTRIES];
+      } catch {
+        return [...DEFAULT_ENTRIES];
+      }
+    }
+
+    function saveEntries(entries) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    }
+
+    let entries = loadEntries();
+    let donutChart = null;
+    let lineChart = null;
+
+    function render() {
+      const count = entries.length;
+      const left = Math.max(0, GOAL - count);
+      const pct = ((count / GOAL) * 100).toFixed(1);
+      const startMin = timeToMinutes(START_TIME);
+
+      const lastUpdateTime = count > 0 ? entries[count - 1].time : DEFAULT_LAST_UPDATE;
+      document.getElementById('statusBanner').innerHTML =
+        `Laatste update van <span class="font-semibold text-amber-400">${lastUpdateTime}</span>, Jelle is nu biertjes aan het drinken. Volgende update volgt.`;
+
+      document.getElementById('kpiDone').textContent = count;
+      document.getElementById('kpiLeft').textContent = left;
+      document.getElementById('kpiPct').textContent = `${pct}% voltooid`;
+      document.getElementById('donutLabel').textContent = `${Math.round((count / GOAL) * 100)}%`;
+
+      let avgMin = null;
+      if (count > 0) {
+        const lastMin = timeToMinutes(entries[count - 1].time);
+        const elapsed = Math.max(1, lastMin - startMin);
+        avgMin = elapsed / count;
+        const perHour = 60 / avgMin;
+        document.getElementById('kpiAvgMin').textContent = `${avgMin.toFixed(1)} min`;
+        document.getElementById('kpiPerHour').textContent = `${perHour.toFixed(2)} per uur`;
+
+        if (left === 0) {
+          document.getElementById('kpiEta').textContent = 'Klaar!';
+          document.getElementById('kpiNeededRate').textContent = 'Doel gehaald 🎉';
+        } else {
+          const etaMin = lastMin + left * avgMin;
+          document.getElementById('kpiEta').textContent = minutesToTime(etaMin);
+
+          const midnightMin = 24 * 60;
+          const minsToMidnight = Math.max(1, midnightMin - lastMin);
+          const neededPerHour = left / (minsToMidnight / 60);
+          document.getElementById('kpiNeededRate').textContent = `Benodigd tot 00:00: ${neededPerHour.toFixed(2)}/u`;
+        }
+      } else {
+        document.getElementById('kpiAvgMin').textContent = '-';
+        document.getElementById('kpiPerHour').textContent = '- per uur';
+        document.getElementById('kpiEta').textContent = '-';
+        document.getElementById('kpiNeededRate').textContent = `Benodigd tot 00:00: ${(GOAL / 11).toFixed(2)}/u`;
+      }
+
+      // Render 3 kolommen van 12 (1-12, 13-24, 25-36)
+      const grid = document.getElementById('beerGrid');
+      grid.innerHTML = '';
+      for (let col = 0; col < 3; col++) {
+        const colDiv = document.createElement('div');
+        colDiv.className = 'space-y-2';
+        for (let row = 1; row <= 12; row++) {
+          const num = col * 12 + row;
+          const entry = entries.find(e => e.id === num);
+          const cell = document.createElement('div');
+          cell.className = `beer-cell rounded-xl border px-3 py-2 flex items-center justify-between text-sm font-semibold ${
+            entry ? 'done' : 'todo'
+          }`;
+          cell.innerHTML = `
+            <span>#${num}</span>
+            <span class="text-xs font-medium">${entry ? `✓ ${entry.time}` : '—'}</span>
+          `;
+          colDiv.appendChild(cell);
+        }
+        grid.appendChild(colDiv);
+      }
+
+      // Render Logboek
+      const tbody = document.getElementById('logTable');
+      tbody.innerHTML = '';
+      entries.forEach((entry, idx) => {
+        const prevMin = idx === 0 ? startMin : timeToMinutes(entries[idx - 1].time);
+        const curMin = timeToMinutes(entry.time);
+        const diff = curMin - prevMin;
+        const totalDiff = curMin - startMin;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2 pr-4 font-semibold text-amber-400">#${entry.id}</td>
+          <td class="py-2 pr-4 text-gray-200">${entry.time}</td>
+          <td class="py-2 pr-4 text-gray-400">${diff} min</td>
+          <td class="py-2 text-gray-400">${totalDiff} min</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Update Donut Chart
+      const donutCtx = document.getElementById('donutChart').getContext('2d');
+      if (donutChart) donutChart.destroy();
+      donutChart = new Chart(donutCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Binnen', 'Nog te gaan'],
+          datasets: [{
+            data: [count, left],
+            backgroundColor: ['#f59e0b', '#1f2937'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          cutout: '75%',
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      // Update Line Chart
+      const lineCtx = document.getElementById('lineChart').getContext('2d');
+      if (lineChart) lineChart.destroy();
+
+      const actualPoints = [{ x: startMin, y: 0 }];
+      entries.forEach(e => {
+        actualPoints.push({ x: timeToMinutes(e.time), y: e.id });
+      });
+
+      const targetPoints = [
+        { x: startMin, y: 0 },
+        { x: 24 * 60, y: GOAL }
+      ];
+
+      lineChart = new Chart(lineCtx, {
+        type: 'line',
+        data: {
+          datasets: [
+            {
+              label: 'Werkelijk',
+              data: actualPoints,
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.15)',
+              fill: true,
+              tension: 0.25,
+              pointRadius: 4
+            },
+            {
+              label: 'Doellijn (00:00)',
+              data: targetPoints,
+              borderColor: '#38bdf8',
+              borderDash: [6, 6],
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              type: 'linear',
+              min: startMin,
+              max: 24 * 60,
+              ticks: {
+                color: '#9ca3af',
+                stepSize: 60,
+                callback: v => minutesToTime(v)
+              },
+              grid: { color: 'rgba(255,255,255,0.06)' }
+            },
+            y: {
+              min: 0,
+              max: GOAL,
+              ticks: { color: '#9ca3af' },
+              grid: { color: 'rgba(255,255,255,0.06)' }
+            }
+          },
+          plugins: {
+            legend: { labels: { color: '#d1d5db' } },
+            tooltip: {
+              callbacks: {
+                title: items => minutesToTime(items[0].parsed.x)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    document.getElementById('addBtn').addEventListener('click', () => {
+      if (entries.length >= GOAL) return;
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      entries.push({ id: entries.length + 1, time });
+      saveEntries(entries);
+      render();
+    });
+
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (entries.length === 0) return;
+      entries.pop();
+      saveEntries(entries);
+      render();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (confirm('Weet je zeker dat je wilt resetten naar de stand t/m #10 (16:42)?')) {
+        entries = [...DEFAULT_ENTRIES];
+        saveEntries(entries);
+        render();
+      }
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'biertjes-2026.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('importInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed)) {
+            entries = parsed;
+            saveEntries(entries);
+            render();
+          }
+        } catch {
+          alert('Ongeldig JSON-bestand.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    render();
+  </script>
+</body>
+</html>
